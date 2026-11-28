@@ -946,7 +946,7 @@ body[data-mode="username"] .password-display {
 .symbol-picker { display: flex; flex-wrap: wrap; gap: 4px; }
 .sym-chip {
     background: #1a1a3e;
-    border: 1px solid #2a2a5a;
+    border: 1px solid var(--accent-symbols);   /* selected = orange outline */
     border-radius: 4px;
     color: var(--accent-symbols);
     cursor: pointer;
@@ -964,7 +964,8 @@ body[data-mode="username"] .password-display {
 }
 .sym-chip:hover { border-color: var(--accent-symbols); background: #1f1008; }
 /* Off stays legible so you can see what you'd be turning back on; it differs
-   from on by fill, outline style and hue rather than by fading out. */
+   from on (solid orange outline) by fill, dashed outline and hue rather than
+   by fading out. */
 .sym-chip.off {
     background: transparent;
     border-style: dashed;
