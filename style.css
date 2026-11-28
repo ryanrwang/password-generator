@@ -919,6 +919,7 @@ body[data-mode="username"] .password-display {
 /* Symbol picker */
 .sym-picker-header {
     display: flex;
+    flex-wrap: wrap;   /* presets drop below the label on narrow phones */
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
@@ -927,7 +928,7 @@ body[data-mode="username"] .password-display {
     font-size: 12px; color: var(--text-dim);
     text-transform: none; letter-spacing: normal;
 }
-.sym-chip-controls { display: flex; gap: 4px; }
+.sym-chip-controls { display: flex; flex-wrap: wrap; gap: 4px; }
 .sym-chip-controls button {
     background: transparent;
     border: 1px solid #2d2d5e;
@@ -970,7 +971,9 @@ body[data-mode="username"] .password-display {
     border-color: rgba(153, 153, 204, 0.35);
     color: var(--text-muted);
 }
-.sym-chip.off:hover { border-style: solid; }
+@media (hover: hover) {
+    .sym-chip.off:hover { border-style: solid; }
+}
 
 /* ── Username controls (shown via body[data-mode="username"] above) ── */
 .username-options { display: none; margin-bottom: 16px; }
