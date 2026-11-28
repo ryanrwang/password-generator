@@ -26,7 +26,8 @@ words-eff.js    – EFF large wordlist as EFF_WORDS (CC BY 3.0, generated — do
 
 ## Rules / Constraints
 - **No build step exists.** Do not introduce bundlers, transpilers, or package.json. All code must run directly in the browser.
-- **Always use `crypto.getRandomValues()`** for randomness — never `Math.random()`. This is a security tool.
+- **Anything that shapes the output uses `crypto.getRandomValues()`** (via `cryptoRandInt()`): character draws, shuffles, repeat swaps, word picks, digits. Never `Math.random()` there — this is a security tool. Purely visual effects (copy sparks, sparkles, electric sparks) may use `Math.random()`.
+- **Cache-busting.** `index.html` loads `style.css`, `words.js`, `words-eff.js` and `app.js` with one shared `?v=YYYYMMDD` tag. Bump it on all four whenever any of those files changes (add `.2` for a second release the same day), so a returning browser never pairs new HTML with an old cached script.
 - **Password length range is 4–64.** `MIN_LENGTH` / `MAX_LENGTH` in `app.js` are authoritative and are applied to the input and slider at startup; the matching HTML attributes are only a no-JS fallback. Read the length via `getLength()`, which clamps — never `parseInt` the field directly.
 - **Look-alikes are never generated.** `AMBIGUOUS_CHARS` (`0 O o 1 I l`) is filtered out of `CHAR_SETS` at load, so the strength score sees the real pool. It is a built-in rule, not a setting. Username mode is unaffected.
 - **No back-to-back repeats.** `breakRepeats()` runs last in `generatePassword()` and only swaps positions, so the one-of-each-type guarantee, the symbol count and the no-symbol-first rule still hold. A repeat the settings make unavoidable (one symbol at 100%) is allowed rather than failing.
