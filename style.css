@@ -919,6 +919,7 @@ body[data-mode="username"] .password-display {
 /* Symbol picker */
 .sym-picker-header {
     display: flex;
+    flex-wrap: wrap;   /* presets drop below the label on narrow phones */
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
@@ -927,7 +928,7 @@ body[data-mode="username"] .password-display {
     font-size: 12px; color: var(--text-dim);
     text-transform: none; letter-spacing: normal;
 }
-.sym-chip-controls { display: flex; gap: 4px; }
+.sym-chip-controls { display: flex; flex-wrap: wrap; gap: 4px; }
 .sym-chip-controls button {
     background: transparent;
     border: 1px solid #2d2d5e;
@@ -962,7 +963,17 @@ body[data-mode="username"] .password-display {
     line-height: 1;
 }
 .sym-chip:hover { border-color: var(--accent-symbols); background: #1f1008; }
-.sym-chip.off { background: transparent; border-color: #1c1c38; color: #2a2a4a; }
+/* Off stays legible so you can see what you'd be turning back on; it differs
+   from on by fill, outline style and hue rather than by fading out. */
+.sym-chip.off {
+    background: transparent;
+    border-style: dashed;
+    border-color: rgba(153, 153, 204, 0.35);
+    color: var(--text-muted);
+}
+@media (hover: hover) {
+    .sym-chip.off:hover { border-style: solid; }
+}
 
 /* ── Username controls (shown via body[data-mode="username"] above) ── */
 .username-options { display: none; margin-bottom: 16px; }

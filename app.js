@@ -1,13 +1,27 @@
 const DEFAULT_SYMBOLS = '!@#$%^&*()-_=+[]{}|;:,.<>?';
+// Symbols that read as each other or as punctuation noise.
+const LOOKALIKE_SYMBOLS = '|;:,.';
+// Picker presets, cleanest first. The `.active` preset button in index.html
+// is the startup default.
+const SYMBOL_PRESETS = {
+    none:     '',
+    basic:    '!@#$%*-+=?',
+    readable: [...DEFAULT_SYMBOLS].filter(c => !LOOKALIKE_SYMBOLS.includes(c)).join(''),
+    all:      DEFAULT_SYMBOLS,
+};
 // Authoritative length bounds — applied to the length input and slider at
 // startup, so the HTML attributes are only a no-JS fallback.
 const MIN_LENGTH = 4;
 const MAX_LENGTH = 64;
 const FALLBACK_LENGTH = 16;
+// Look-alikes are never generated — a built-in rule, not a setting. Filtering
+// here means the strength score sees the real pool size too.
+const AMBIGUOUS_CHARS = '0Oo1Il';
+const withoutAmbiguous = s => [...s].filter(c => !AMBIGUOUS_CHARS.includes(c)).join('');
 const CHAR_SETS = {
-    upper:   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-    lower:   'abcdefghijklmnopqrstuvwxyz',
-    numbers: '0123456789',
+    upper:   withoutAmbiguous('ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+    lower:   withoutAmbiguous('abcdefghijklmnopqrstuvwxyz'),
+    numbers: withoutAmbiguous('0123456789'),
 };
 const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 const escapeHtml = str => [...str].map(ch => HTML_ESC[ch] ?? ch).join('');
@@ -209,34 +223,48 @@ document.getElementById('symbols-header').addEventListener('click', (e) => {
 });
 
 // ── Symbol chips ──
+function setChip(chip, on) {
+    chip.classList.toggle('off', !on);
+    chip.setAttribute('aria-pressed', String(on));
+}
 for (const sym of DEFAULT_SYMBOLS) {
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'sym-chip';
     btn.textContent = sym;
     btn.dataset.sym = sym;
-    btn.addEventListener('click', () => { btn.classList.toggle('off'); updateSymbolQuickButtons(); generate(); });
+    setChip(btn, true);
+    btn.addEventListener('click', () => {
+        setChip(btn, btn.classList.contains('off'));
+        updateSymbolQuickButtons();
+        generate();
+    });
     elSymPicker.appendChild(btn);
 }
-const elSymAll  = document.getElementById('sym-all');
-const elSymNone = document.getElementById('sym-none');
 
-function updateSymbolQuickButtons() {
-    const chips = elSymPicker.querySelectorAll('.sym-chip');
-    const offCount = elSymPicker.querySelectorAll('.sym-chip.off').length;
-    elSymAll.classList.toggle('active', offCount === 0);
-    elSymNone.classList.toggle('active', offCount === chips.length);
+// ── Symbol presets — a preset lights up when the picks match it exactly ──
+const elSymPresets = document.querySelectorAll('.sym-chip-controls [data-preset]');
+
+function applySymbolPreset(name) {
+    const set = SYMBOL_PRESETS[name];
+    elSymPicker.querySelectorAll('.sym-chip')
+        .forEach(c => setChip(c, set.includes(c.dataset.sym)));
 }
+function updateSymbolQuickButtons() {
+    const picked = getSelectedSymbols();
+    elSymPresets.forEach(b => {
+        const set = SYMBOL_PRESETS[b.dataset.preset];
+        b.classList.toggle('active',
+            set.length === picked.length && [...set].every(c => picked.includes(c)));
+    });
+}
+elSymPresets.forEach(b => b.addEventListener('click', () => {
+    applySymbolPreset(b.dataset.preset);
+    updateSymbolQuickButtons();
+    generate();
+}));
+applySymbolPreset(document.querySelector('.sym-chip-controls .active')?.dataset.preset ?? 'all');
 
-elSymAll.addEventListener('click', () => {
-    elSymPicker.querySelectorAll('.sym-chip').forEach(c => c.classList.remove('off'));
-    updateSymbolQuickButtons();
-    generate();
-});
-elSymNone.addEventListener('click', () => {
-    elSymPicker.querySelectorAll('.sym-chip').forEach(c => c.classList.add('off'));
-    updateSymbolQuickButtons();
-    generate();
-});
 function getSelectedSymbols() {
     return [...elSymPicker.querySelectorAll('.sym-chip:not(.off)')]
         .map(c => c.dataset.sym).join('');
@@ -320,12 +348,37 @@ function generatePassword(length, enabledKeys) {
     }
 
     // Never allow symbol as first character
-    if (hasSymbols && sets.symbols.includes(chars[0])) {
-        const si = chars.findIndex(c => !sets.symbols.includes(c));
+    const isSym = c => hasSymbols && sets.symbols.includes(c);
+    if (isSym(chars[0])) {
+        const si = chars.findIndex(c => !isSym(c));
         if (si > 0) [chars[0], chars[si]] = [chars[si], chars[0]];
     }
 
+    breakRepeats(chars, isSym);
     return chars.join('');
+}
+
+// No character twice in a row. Each repeat is swapped with a random position
+// that leaves no new repeat and keeps a non-symbol first; swaps keep the same
+// characters, so type guarantees and the symbol count still hold. When no
+// swap fits (e.g. one symbol at 100%) the repeat stays rather than failing.
+function breakRepeats(chars, isSym) {
+    const lockFirst = !isSym(chars[0]);
+    const clean = k => k < 0 || k + 1 >= chars.length || chars[k] !== chars[k + 1];
+    const swap = (a, b) => { [chars[a], chars[b]] = [chars[b], chars[a]]; };
+    for (let i = 1; i < chars.length; i++) {
+        if (chars[i] !== chars[i - 1]) continue;
+        const fits = [];
+        for (let j = 0; j < chars.length; j++) {
+            if (chars[j] === chars[i]) continue;
+            swap(i, j);
+            // A swap only changes the pairs touching i and j.
+            if (clean(i - 1) && clean(i) && clean(j - 1) && clean(j)
+                && !(lockFirst && isSym(chars[0]))) fits.push(j);
+            swap(i, j);
+        }
+        if (fits.length) swap(i, fits[cryptoRandInt(fits.length)]);
+    }
 }
 
 // ── Strength — entropy-based, 0–100 score ──
