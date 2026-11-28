@@ -94,7 +94,7 @@
                         <label class="type-card-header">
                             <div class="type-info">
                                 <span class="type-label">Numbers</span>
-                                <span class="type-sub">0–9</span>
+                                <span class="type-sub">2–9</span>
                             </div>
                             <div class="toggle-switch">
                                 <input type="checkbox" id="opt-numbers" checked>
@@ -139,8 +139,10 @@
                                 <div class="sym-picker-header">
                                     <span class="sym-picker-label">Included symbols</span>
                                     <div class="sym-chip-controls">
-                                        <button id="sym-all">All</button>
-                                        <button id="sym-none">None</button>
+                                        <button type="button" data-preset="none">None</button>
+                                        <button type="button" data-preset="basic">Basic</button>
+                                        <button type="button" data-preset="readable" class="active">Readable</button>
+                                        <button type="button" data-preset="all">All</button>
                                     </div>
                                 </div>
                                 <div class="symbol-picker" id="symbol-picker"></div>

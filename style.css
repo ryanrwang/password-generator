@@ -962,7 +962,15 @@ body[data-mode="username"] .password-display {
     line-height: 1;
 }
 .sym-chip:hover { border-color: var(--accent-symbols); background: #1f1008; }
-.sym-chip.off { background: transparent; border-color: #1c1c38; color: #2a2a4a; }
+/* Off stays legible so you can see what you'd be turning back on; it differs
+   from on by fill, outline style and hue rather than by fading out. */
+.sym-chip.off {
+    background: transparent;
+    border-style: dashed;
+    border-color: rgba(153, 153, 204, 0.35);
+    color: var(--text-muted);
+}
+.sym-chip.off:hover { border-style: solid; }
 
 /* ── Username controls (shown via body[data-mode="username"] above) ── */
 .username-options { display: none; margin-bottom: 16px; }
